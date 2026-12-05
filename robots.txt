@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://juliusalfeche.github.io/quakesph/sitemap.xml
