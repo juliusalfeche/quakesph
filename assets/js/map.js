@@ -1,6 +1,6 @@
 // Everything that touches Leaflet lives here. Keys: no API keys, no accounts.
 
-import { MAP_LIMITS, MAP_VIEW, PH_BOUNDS } from './config.js';
+import { MAP_LIMITS, MAP_VIEW, PAR_POLYGON } from './config.js';
 import { classifyMag } from './quakes.js';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
@@ -61,8 +61,8 @@ export function createQuakeMap(container, { onTileTrouble = () => {} } = {}) {
     let userLayer = L.layerGroup().addTo(map);
     let pendingOpen = null;
 
-    // Dashed outline of the area we ask the seismic networks about.
-    L.rectangle([[PH_BOUNDS.south, PH_BOUNDS.west], [PH_BOUNDS.north, PH_BOUNDS.east]], {
+    // Dashed outline of the Philippine Area of Responsibility (PAGASA).
+    L.polygon(PAR_POLYGON, {
         pane: 'platesPane', color: '#ffffff', weight: 1, opacity: 0.25, dashArray: '4 8', fill: false, interactive: false
     }).addTo(map);
 

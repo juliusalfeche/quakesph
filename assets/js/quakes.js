@@ -1,7 +1,7 @@
 // Turns raw data from USGS / EMSC into one clean list. Pure functions, easy to test.
 
-import { MAG_CLASSES, TRUSTED_LINK_HOSTS } from './config.js';
-import { haversineKm, safeUrl, titleCase } from './utils.js';
+import { MAG_CLASSES, PAR_POLYGON, TRUSTED_LINK_HOSTS } from './config.js';
+import { haversineKm, pointInPolygon, safeUrl, titleCase } from './utils.js';
 
 export function classifyMag(mag) {
     return MAG_CLASSES.find((c) => mag >= c.min) ?? MAG_CLASSES[MAG_CLASSES.length - 1];
@@ -49,6 +49,11 @@ export function mergeSources(usgs, emsc) {
         if (!duplicate) merged.push(q);
     }
     return merged.sort((a, b) => b.time - a.time);   // newest first
+}
+
+// Keeps only quakes inside the Philippine Area of Responsibility.
+export function filterByPar(quakes, polygon = PAR_POLYGON) {
+    return quakes.filter((q) => pointInPolygon(q.lat, q.lon, polygon));
 }
 
 export function filterByMag(quakes, minMag) {

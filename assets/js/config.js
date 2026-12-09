@@ -5,8 +5,21 @@ export const REFRESH_MS = 60_000;         // auto-refresh every minute
 export const FETCH_TIMEOUT_MS = 15_000;   // give up on a slow data source after 15 s
 export const LIST_PAGE_SIZE = 50;         // quakes shown before "Show more"
 
-// Area we ask the seismic networks about (degrees).
-export const PH_BOUNDS = { south: 4, west: 116, north: 21, east: 135 };
+// Philippine Area of Responsibility (PAR), as defined by PAGASA, as [lat, lon] corners.
+// PHIVOLCS publishes no area of its own for earthquake monitoring, so PAGASA's PAR is used.
+// Source: https://www.pagasa.dost.gov.ph/learning-tools/philippine-area-of-responsibility
+export const PAR_POLYGON = [
+    [25, 120], [25, 135], [5, 135], [5, 115], [15, 115], [21, 120]
+];
+
+// The seismic networks only accept a rectangle, so we ask for the box around the PAR
+// and then drop every quake that falls outside the real PAR outline.
+export const PH_BOUNDS = {
+    south: Math.min(...PAR_POLYGON.map((p) => p[0])),
+    north: Math.max(...PAR_POLYGON.map((p) => p[0])),
+    west: Math.min(...PAR_POLYGON.map((p) => p[1])),
+    east: Math.max(...PAR_POLYGON.map((p) => p[1]))
+};
 
 // Where the map starts, and how far people can pan.
 export const MAP_VIEW = [[4.2, 116.5], [21.2, 127.2]];

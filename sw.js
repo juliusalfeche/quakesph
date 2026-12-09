@@ -1,7 +1,7 @@
 'use strict';
 
 // Change this number whenever you publish an update, so installed copies refresh.
-const CACHE_NAME = 'quakesph-v1.0.0';
+const CACHE_NAME = 'quakesph-v1.1.0';
 
 // Relative paths, so it works under /quakesph/ on GitHub Pages and anywhere else.
 const APP_FILES = [

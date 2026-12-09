@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { copyrightYears, formatTimePHT, haversineKm, safeUrl, timeAgo, titleCase } from '../assets/js/utils.js';
-import { classifyMag, filterByMag, mergeSources, normalizeEmsc, normalizeUsgs, summarize } from '../assets/js/quakes.js';
+import { copyrightYears, formatTimePHT, haversineKm, pointInPolygon, safeUrl, timeAgo, titleCase } from '../assets/js/utils.js';
+import { classifyMag, filterByMag, filterByPar, mergeSources, normalizeEmsc, normalizeUsgs, summarize } from '../assets/js/quakes.js';
 import { buildUrls } from '../assets/js/api.js';
+import { PAR_POLYGON, PH_BOUNDS } from '../assets/js/config.js';
 
 test('haversineKm: Manila to Cebu is about 570 km', () => {
     const km = haversineKm(14.5995, 120.9842, 10.3157, 123.8854);
@@ -116,11 +117,28 @@ test('buildUrls: EMSC only for small quakes, parameters are encoded', () => {
     const now = Date.UTC(2026, 10, 17, 12, 0, 0);
     const all = buildUrls('day', 0, now);
     assert.match(all.usgs, /starttime=2026-11-16T12%3A00%3A00/);
-    assert.match(all.usgs, /minlatitude=4/);
+    assert.match(all.usgs, /minlatitude=5/);
     assert.ok(!all.usgs.includes('minmagnitude'));
     assert.match(all.emsc, /maxmag=3.9/);
     const strong = buildUrls('week', 5, now);
     assert.match(strong.usgs, /minmagnitude=5/);
     assert.equal(strong.emsc, null);
     assert.ok(buildUrls('bogus', 0, now).usgs.includes('starttime=2026-11-16'));   // unknown period falls back to a day
+});
+
+test('PAR polygon matches PAGASA and its request box covers it', () => {
+    assert.deepEqual(PAR_POLYGON, [[25, 120], [25, 135], [5, 135], [5, 115], [15, 115], [21, 120]]);
+    assert.deepEqual(PH_BOUNDS, { south: 5, north: 25, west: 115, east: 135 });
+});
+
+test('pointInPolygon / filterByPar: PAR is not a plain square', () => {
+    assert.ok(pointInPolygon(10.3, 123.9, PAR_POLYGON));      // Cebu
+    assert.ok(pointInPolygon(14.6, 121.0, PAR_POLYGON));      // Manila
+    assert.ok(pointInPolygon(5, 125, PAR_POLYGON));           // on the southern edge
+    assert.ok(!pointInPolygon(4.9, 125, PAR_POLYGON));        // just south of the PAR
+    assert.ok(!pointInPolygon(20, 116, PAR_POLYGON));         // inside the box, cut off by the diagonal
+    assert.ok(!pointInPolygon(24, 118, PAR_POLYGON));         // north-west corner of the box
+    assert.ok(!pointInPolygon(10, 136, PAR_POLYGON));         // east of the PAR
+    const q = (id, lat, lon) => ({ id, lat, lon });
+    assert.deepEqual(filterByPar([q('in', 12, 122), q('out', 22, 117)]).map((x) => x.id), ['in']);
 });

@@ -61,3 +61,23 @@ export function formatClockPHT(ms) {
         timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
     }).format(new Date(ms)).replace(/\u202f/g, ' ');
 }
+
+// True if the point is inside the polygon or exactly on its edge.
+// polygon = [[lat, lon], ...] (corners in order, not closed).
+export function pointInPolygon(lat, lon, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const [latI, lonI] = polygon[i];
+        const [latJ, lonJ] = polygon[j];
+        const cross = (lon - lonI) * (latJ - latI) - (lat - latI) * (lonJ - lonI);
+        const onEdge = cross === 0 &&
+            lat >= Math.min(latI, latJ) && lat <= Math.max(latI, latJ) &&
+            lon >= Math.min(lonI, lonJ) && lon <= Math.max(lonI, lonJ);
+        if (onEdge) return true;
+        if ((lonI > lon) !== (lonJ > lon) &&
+            lat < ((latJ - latI) * (lon - lonI)) / (lonJ - lonI) + latI) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}

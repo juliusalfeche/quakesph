@@ -9,6 +9,7 @@
 ## Features
 
 - **Two data sources, one clean list.** USGS is the main source; EMSC fills in the smaller quakes (below M4). The same quake reported by both is shown once.
+- **Philippine Area of Responsibility (PAR).** Only quakes inside PAGASA's PAR outline are shown, and the dashed outline on the map is the PAR itself. PHIVOLCS does not publish an area of its own, so PAGASA's is used (corners: 25°N 120°E, 25°N 135°E, 5°N 135°E, 5°N 115°E, 15°N 115°E, 21°N 120°E). The area is set in `assets/js/config.js`.
 - **Interactive map** with circles sized and colored by magnitude, and a pulsing ring on the latest quake. If your device is set to *reduce motion*, the ring fades gently instead of pulsing.
 - **Filters:** last hour / day / week / month, and All / M4+ / M5+ / M6+ / M7+. Your choices are remembered on your device.
 - **Three map styles, no API key needed:** Dark (Esri Dark Gray), Satellite (Esri imagery) and Streets (OpenStreetMap).

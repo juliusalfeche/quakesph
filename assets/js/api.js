@@ -1,7 +1,7 @@
 // Talks to the two seismic networks. Never throws because one source is down.
 
 import { FETCH_TIMEOUT_MS, PERIODS, PH_BOUNDS } from './config.js';
-import { mergeSources, normalizeEmsc, normalizeUsgs } from './quakes.js';
+import { filterByPar, mergeSources, normalizeEmsc, normalizeUsgs } from './quakes.js';
 
 const USGS_URL = 'https://earthquake.usgs.gov/fdsnws/event/1/query';
 const EMSC_URL = 'https://www.seismicportal.eu/fdsnws/event/1/query';
@@ -66,5 +66,5 @@ export async function fetchQuakes({ period, minMag, signal }) {
         if (result.status === 'fulfilled') lists[jobs[i].name] = result.value;
         else failed.push(jobs[i].name);
     });
-    return { quakes: mergeSources(lists.USGS, lists.EMSC), failed, total: jobs.length };
+    return { quakes: filterByPar(mergeSources(lists.USGS, lists.EMSC)), failed, total: jobs.length };
 }
