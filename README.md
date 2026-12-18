@@ -14,10 +14,10 @@
 - **Filters:** last hour / day / week / month, and All / M4+ / M5+ / M6+ / M7+. Your choices are remembered on your device.
 - **Three map styles, no API key needed:** Dark (Esri Dark Gray), Satellite (Esri imagery) and Streets (OpenStreetMap).
 - **Plate Boundaries** layer (on or off), to show where the Philippines sits on the Pacific Ring of Fire.
-- **Distance to the latest quake.** Tap *Show my distance*. Your location is used only in your browser. It is never sent anywhere. With Get Notified on, it is saved on your device to show distances, and removed when you turn Get Notified off.
+- **Distance to the latest quake.** Tap *Show my distance*. Your location is used only in your browser. The app remembers only that you chose to share it (not where you are), so it finds you again on your next visit if your browser still allows it. It is never sent anywhere. With Get Notified on, it is saved on your device to show distances, and removed when you turn Get Notified off.
 - **Get Notified: alerts for M4+ quakes**, even when the app is closed, with "n km from you" when location is on. Free to run: a Cloudflare Worker checks USGS every minute and Firebase Cloud Messaging delivers. iPhone needs the app added to the Home Screen first. Alerts follow the data, so they arrive minutes after a quake. This is not early warning.
 - **Updates every minute** (pauses while the tab is hidden).
-- **Installable and works offline** as an app (PWA), on Android, iOS and desktop.
+- **Installable** as an app (PWA) on Android, iOS and desktop. The app opens offline; live quakes need a connection.
 - **Accessible:** keyboard friendly, screen reader labels, visible focus, respects "reduce motion".
 
 ## Magnitude colors

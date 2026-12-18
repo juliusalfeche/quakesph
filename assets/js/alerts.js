@@ -25,6 +25,6 @@ export async function showAlert(q, user, { test = false } = {}) {
     ]);
     await registration.showNotification(`${test ? 'TEST: ' : ''}M${q.mag.toFixed(1)} earthquake`, {
         body: alertText(q, user), tag: q.id,
-        icon: 'assets/icons/icon-192.png', badge: 'assets/icons/favicon-32.png'
+        icon: 'assets/icons/icon-192.png', badge: 'assets/icons/badge-96.png', vibrate: [200, 100, 200]
     });
 }

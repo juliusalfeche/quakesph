@@ -25,7 +25,8 @@ const APP_FILES = [
     './assets/icons/icon-512.png',
     './assets/icons/icon-maskable-512.png',
     './assets/icons/apple-touch-icon.png',
-    './assets/icons/favicon-32.png'
+    './assets/icons/favicon-32.png',
+    './assets/icons/badge-96.png'
 ];
 
 // The map library is pinned to one exact version, so it is safe to keep a copy.
@@ -47,7 +48,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.filter((name) => name !== CACHE_NAME && name !== 'quakesph-location').map((name) => caches.delete(name)));
+        await Promise.all(names.filter((name) => name !== CACHE_NAME && name !== 'quakesph-location' && name !== 'quakesph-debug').map((name) => caches.delete(name)));
         await self.clients.claim();
     })());
 });
@@ -55,6 +56,9 @@ self.addEventListener('activate', (event) => {
 // Alerts sent by the server, shown even when the app is closed.
 self.addEventListener('push', (event) => {
     event.waitUntil((async () => {
+        try {   // lets the ?test page show when a push last arrived
+            await (await caches.open('quakesph-debug')).put('./last-push', new Response(String(Date.now())));
+        } catch { /* debugging only */ }
         let q;
         try { q = event.data?.json().data; } catch { /* not JSON */ }
         if (!q) {   // a push must always show something
@@ -71,7 +75,7 @@ self.addEventListener('push', (event) => {
             body += ` (${Math.round(12742 * Math.asin(Math.sqrt(a))).toLocaleString('en-US')} km from you)`;
         }
         await self.registration.showNotification(`${q.test ? 'TEST: ' : ''}M${q.mag} earthquake`, {
-            body, tag: q.id, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/favicon-32.png'
+            body, tag: q.id, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/badge-96.png', vibrate: [200, 100, 200]
         });
     })());
 });
@@ -85,6 +89,9 @@ self.addEventListener('notificationclick', (event) => {
         await (open ? open.focus() : self.clients.openWindow('./'));
     })());
 });
+
+// Give up on a slow network after 4 s and use the saved copy instead.
+const timeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), ms))]);
 
 self.addEventListener('fetch', (event) => {
     const request = event.request;
@@ -101,8 +108,9 @@ self.addEventListener('fetch', (event) => {
     // Everything else (earthquake data, map tiles) goes straight to the network.
     if (url.origin !== self.location.origin) return;
 
+    const network = fetch(request);
     event.respondWith(
-        fetch(request)
+        timeout(network, 4000)
             .then((response) => {
                 if (response.ok) {
                     const copy = response.clone();
@@ -112,7 +120,7 @@ self.addEventListener('fetch', (event) => {
             })
             .catch(() =>
                 caches.match(request).then((cached) =>
-                    cached || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error())
+                    cached || (request.mode === 'navigate' ? caches.match('./index.html') : network.catch(() => Response.error()))
                 )
             )
     );

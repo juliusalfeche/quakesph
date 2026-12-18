@@ -5,12 +5,15 @@
 ### Added
 - **Get Notified** switch: alerts for new M4+ quakes, even when the app is closed (Web Push). A free Cloudflare Worker checks USGS every minute and sends alerts through Firebase Cloud Messaging.
 - Alerts show the place and, when location is on, how far it is from you. The distance is worked out on your device from a saved location, which is removed when you turn Get Notified off.
-- Test display button for a dummy quake, shown only when the page is opened with `?test`.
+- Your choice to share your location is remembered (only that choice, not the coordinates), so returning visitors see their distance without tapping again.
+- Alert icon for the Android status bar, and a vibration pattern.
+- Test display button and a push status line, shown only when the page is opened with `?test`.
 - `worker/`, `assets/js/alerts.js`, `assets/js/push.js` and `.gitignore`, with tests.
 
 ### Changed
 - Alerts are limited to M4+ (`ALERT_MIN_MAG`). EMSC only reports below M4, so alerts use USGS only.
 - The Worker only accepts sign-ups from the live site and keeps its keys as encrypted secrets.
+- The app falls back to its saved copy when the network takes longer than 4 seconds, so the installed app opens quickly on a weak connection.
 - Button labels now use title case: Reset View, Plate Boundaries, Update my Location.
 - README, privacy text and Content Security Policy updated for Firebase and the Worker.
 
