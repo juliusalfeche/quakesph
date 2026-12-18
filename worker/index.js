@@ -86,7 +86,7 @@ export default {
         // Dummy quake, only for devices that subscribed with ?test, only with your key.
         if (pathname === '/test' && request.method === 'POST') {
             if (!env.TEST_KEY || request.headers.get('authorization') !== env.TEST_KEY) return reply(401);
-            const result = await send(await accessToken(env), 'quakes-test', {
+            const result = await send(await accessToken(env), 'quakes-m4', {
                 id: `TEST:${Date.now()}`, mag: 5.2, lat: 8.8, lon: 126.55, test: true, place: '27 km E of Marihatag, Philippines'
             });
             return result.ok ? reply(204) : fail(result);
