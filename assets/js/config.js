@@ -3,6 +3,7 @@
 export const START_YEAR = 2025;           // first year, for the copyright line
 export const REFRESH_MS = 60_000;         // auto-refresh every minute
 export const FETCH_TIMEOUT_MS = 15_000;   // give up on a slow data source after 15 s
+export const ALERT_MIN_MAG = 4;          // notify for quakes of this magnitude and up
 export const LIST_PAGE_SIZE = 50;         // quakes shown before "Show more"
 
 // Philippine Area of Responsibility (PAR), as defined by PAGASA, as [lat, lon] corners.

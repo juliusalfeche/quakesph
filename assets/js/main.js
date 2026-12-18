@@ -1,16 +1,19 @@
 // QuakesPH: wires the data, the map and the page together.
 
-import { DEFAULTS, LIST_PAGE_SIZE, PERIODS, REFRESH_MS, START_YEAR } from './config.js';
+import { ALERT_MIN_MAG, DEFAULTS, LIST_PAGE_SIZE, PERIODS, REFRESH_MS, START_YEAR } from './config.js';
 import { fetchQuakes } from './api.js';
-import { filterByMag, summarize } from './quakes.js';
+import { filterByMag, normalizeUsgs, summarize } from './quakes.js';
 import { createQuakeMap } from './map.js';
 import * as ui from './ui.js';
+import { findNew, showAlert, supported } from './alerts.js';
+import { disablePush, enablePush, pushReady, saveLocation } from './push.js';
 import { copyrightYears, formatClockPHT, haversineKm } from './utils.js';
 
 const PLATES_URL = 'assets/data/plates-ph.json';
 const PREFS_KEY = 'quakesph:prefs';
 const MAG_OPTIONS = ['0', '4', '5', '6', '7'];
 const BASEMAP_OPTIONS = ['dark', 'satellite', 'streets'];
+const ALERTS_KEY = 'quakesph:alerts';
 
 const $ = (id) => document.getElementById(id);
 
@@ -49,6 +52,98 @@ const state = {
 
 let map = null;
 
+// ---------- alerts ----------
+let seen = null;        // null until the first check, so old quakes are never announced
+let testQuake = null;   // dummy entry, only via ?test
+
+async function checkAlerts() {
+    if (!$('alerts').checked || pushReady()) return;   // push covers it once set up
+    try {
+        // Its own request, so the period and magnitude filters do not change what alerts you.
+        const { quakes, failed, total } = await fetchQuakes({ period: 'hour', minMag: ALERT_MIN_MAG });
+        if (failed.length === total) return;
+        const fresh = seen ? findNew(quakes, seen) : [];
+        seen = [...(seen ?? []), ...(seen ? fresh : quakes)].slice(-500);
+        for (const q of fresh.slice(0, 5).reverse()) await showAlert(q, state.user);
+    } catch (error) {
+        console.warn('Alert check failed:', error);
+    }
+}
+
+function saveAlerts(on) {
+    try { localStorage.setItem(ALERTS_KEY, on ? '1' : '0'); } catch { /* blocked storage */ }
+}
+
+// If location was already allowed, use it for "km from you" without asking again.
+async function restoreLocation() {
+    try {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        if (permission.state === 'granted') locate();
+    } catch { /* not supported: the button still works */ }
+}
+
+async function toggleAlerts(box) {
+    if (box.checked) {
+        const answer = supported() ? await Notification.requestPermission() : 'unsupported';
+        if (answer !== 'granted') {
+            box.checked = false;
+            ui.setNotice(answer === 'unsupported'
+                ? 'This browser cannot show notifications. On iPhone, add QuakesPH to your Home Screen first.'
+                : 'Notifications are not allowed. Turn them on in your browser\u2019s site settings.');
+            saveAlerts(false);
+            return;
+        }
+    }
+    seen = null;
+    saveAlerts(box.checked);
+    if (pushReady()) {
+        const turningOn = box.checked;
+        try {
+            if (turningOn) {
+                await enablePush();
+                ui.setNotice('');
+                if (state.user) await saveLocation(state.user);
+                else restoreLocation();
+            } else await disablePush();
+        } catch (error) {
+            box.checked = !turningOn;   // show what is really true
+            saveAlerts(box.checked);
+            ui.setNotice(`Get Notified could not be turned ${turningOn ? 'on' : 'off'}. Please try again.`);
+            console.warn(error);
+        }
+    }
+    checkAlerts();
+}
+
+// A dummy record in USGS format, so it passes through the real parser.
+function dummyQuake() {
+    const coordinates = [126.55, 8.80, 10];
+    const id = `test${Date.now()}`;
+    const [quake] = normalizeUsgs({ features: [{ id, geometry: { coordinates },
+        properties: { mag: 5.2, time: Date.now(), place: '27 km E of Marihatag, Philippines' } }] });
+    return quake;
+}
+
+function sendTest() {
+    if (!$('alerts').checked || Notification.permission !== 'granted') {
+        ui.setDistance('Turn on Get Notified first, then send the test.');
+        return;
+    }
+    ui.setDistance('Test in 5 seconds.');
+    setTimeout(async () => {
+        const quake = dummyQuake();
+        testQuake = quake;
+        render();
+        try {
+            await showAlert(quake, state.user, { test: true });
+            ui.setDistance('The browser accepted the notification. If you see none, check your system notification settings.');
+        } catch (error) {
+            ui.setDistance(`Notification failed: ${error.message}`);
+        }
+        setTimeout(() => { if (testQuake === quake) { testQuake = null; render(); } }, 60_000);
+    }, 5000);
+}
+
 // ---------- drawing ----------
 function updateDistance() {
     const latest = state.quakes[0];
@@ -63,12 +158,13 @@ function updateDistance() {
 }
 
 function render({ redrawMap = true } = {}) {
-    const summary = summarize(state.quakes);
+    const quakes = testQuake ? [{ ...testQuake, place: `TEST: ${testQuake.place}` }, ...state.quakes] : state.quakes;
+    const summary = summarize(quakes);
     ui.renderStats(summary, PERIODS[state.period].label);
     ui.renderLegend(summary.counts);
-    ui.renderList(state.quakes, state.shown);
+    ui.renderList(quakes, state.shown);
     if (redrawMap) {
-        map?.render(state.quakes, { latestId: summary.latest?.id, popupFor: ui.buildPopup });
+        map?.render(quakes, { latestId: summary.latest?.id, popupFor: ui.buildPopup });
         if (state.user) map?.showUser(state.user.lat, state.user.lon, summary.latest);
     }
     updateDistance();
@@ -128,6 +224,7 @@ function syncForm() {
 function onFilterChange(event) {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
+    if (input.id === 'alerts') { toggleAlerts(input); return; }
 
     if (input.name === 'period') state.period = input.value;
     else if (input.name === 'mag') state.minMag = input.value;
@@ -153,7 +250,8 @@ function locate() {
         (position) => {
             state.user = { lat: position.coords.latitude, lon: position.coords.longitude };
             button.disabled = false;
-            button.querySelector('span').textContent = 'Update my location';
+            if ($('alerts').checked && pushReady()) saveLocation(state.user);
+            button.querySelector('span').textContent = 'Update my Location';
             const latest = state.quakes[0] ?? null;
             map?.showUser(state.user.lat, state.user.lon, latest, { fit: true });
             updateDistance();
@@ -196,12 +294,24 @@ function start() {
     });
 
     // Refresh every minute, but not while the tab is hidden.
-    setInterval(() => { if (!document.hidden) load({ background: true }); }, REFRESH_MS);
+    setInterval(() => {
+        if (!document.hidden) load({ background: true });
+        checkAlerts();   // also runs in a background tab
+    }, REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && Date.now() - state.lastLoad > REFRESH_MS) load({ background: true });
     });
 
     load();
+
+    let wanted = false;
+    try { wanted = localStorage.getItem(ALERTS_KEY) === '1'; } catch { /* blocked storage */ }
+    $('alerts').checked = wanted && supported() && Notification.permission === 'granted';
+    if ($('alerts').checked) { restoreLocation(); checkAlerts(); }
+    if ($('alerts').checked && pushReady()) enablePush().catch(console.warn);
+    const testing = new URLSearchParams(location.search).has('test');
+    $('test-usgs').hidden = !testing;
+    $('test-usgs').addEventListener('click', sendTest);
 
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Offline mode unavailable:', error));

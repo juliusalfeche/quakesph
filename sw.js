@@ -1,7 +1,7 @@
 'use strict';
 
 // Change this number whenever you publish an update, so installed copies refresh.
-const CACHE_NAME = 'quakesph-v1.1.0';
+const CACHE_NAME = 'quakesph-v1.2.0';
 
 // Relative paths, so it works under /quakesph/ on GitHub Pages and anywhere else.
 const APP_FILES = [
@@ -16,6 +16,8 @@ const APP_FILES = [
     './assets/js/api.js',
     './assets/js/map.js',
     './assets/js/ui.js',
+    './assets/js/alerts.js',
+    './assets/js/push.js',
     './assets/data/plates-ph.json',
     './assets/icons/icon.svg',
     './assets/icons/logo-mark.svg',
@@ -45,8 +47,42 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)));
+        await Promise.all(names.filter((name) => name !== CACHE_NAME && name !== 'quakesph-location').map((name) => caches.delete(name)));
         await self.clients.claim();
+    })());
+});
+
+// Alerts sent by the server, shown even when the app is closed.
+self.addEventListener('push', (event) => {
+    event.waitUntil((async () => {
+        let q;
+        try { q = event.data?.json().data; } catch { /* not JSON */ }
+        if (!q) {   // a push must always show something
+            await self.registration.showNotification('New earthquake alert', { body: 'Open QuakesPH for details.', icon: 'assets/icons/icon-192.png' });
+            return;
+        }
+        let body = q.place;
+        const saved = await caches.match('./location');
+        if (saved) {
+            const user = await saved.json();
+            const rad = (d) => (d * Math.PI) / 180;
+            const a = Math.sin(rad(q.lat - user.lat) / 2) ** 2 +
+                Math.cos(rad(user.lat)) * Math.cos(rad(q.lat)) * Math.sin(rad(q.lon - user.lon) / 2) ** 2;
+            body += ` (${Math.round(12742 * Math.asin(Math.sqrt(a))).toLocaleString('en-US')} km from you)`;
+        }
+        await self.registration.showNotification(`${q.test ? 'TEST: ' : ''}M${q.mag} earthquake`, {
+            body, tag: q.id, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/favicon-32.png'
+        });
+    })());
+});
+
+// Tapping an alert brings the app forward.
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window' });
+        const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+        await (open ? open.focus() : self.clients.openWindow('./'));
     })());
 });
 

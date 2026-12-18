@@ -1,0 +1,11 @@
+name = "quakesph-push"
+main = "index.js"
+compatibility_date = "2026-12-01"
+triggers = { crons = ["* * * * *"] }
+
+[vars]
+ALLOWED_ORIGINS = "https://juliusalfeche.github.io"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "7b489af19f424f35a9a05aae41baf1c3"

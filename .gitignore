@@ -1,0 +1,5 @@
+node_modules/
+worker/.wrangler/
+*adminsdk*.json
+*service-account*.json
+.dev.vars

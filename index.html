@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org; connect-src 'self' https://earthquake.usgs.gov https://www.seismicportal.eu https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js.map; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js; style-src 'self' https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://server.arcgisonline.com https://tile.openstreetmap.org; connect-src 'self' https://quakesph-push.juliusalfeche.workers.dev https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://earthquake.usgs.gov https://www.seismicportal.eu https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js.map; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#121212">
 
@@ -133,11 +133,16 @@
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></g></svg>
                 <span>Show my distance</span>
             </button>
-            <button type="button" class="btn" id="reset-view">Reset view</button>
+            <button type="button" class="btn" id="reset-view">Reset View</button>
             <label class="chip">
                 <input type="checkbox" id="plates" name="plates">
-                <span>Plate boundaries</span>
+                <span>Plate Boundaries</span>
             </label>
+            <label class="chip">
+                <input type="checkbox" id="alerts">
+                <span>Get Notified</span>
+            </label>
+            <button type="button" class="btn" id="test-usgs" hidden>Test display</button>
         </div>
         </div>
         <p class="distance" id="distance" role="status">Tap &ldquo;Show my distance&rdquo; to see how far the latest quake was from you. Your location stays on your device.</p>
